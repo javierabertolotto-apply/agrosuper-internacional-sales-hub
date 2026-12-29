@@ -6,8 +6,8 @@ import {
   Bell,
   Box,
   UserCheck,
-  Smartphone,
-  Globe,
+  UserPlus,
+  BarChart3,
 } from 'lucide-react';
 import {
   GLOBAL_CLIENTS,
@@ -25,10 +25,11 @@ import { OficinaCentralView } from './components/central/OficinaCentralView';
 export default function App() {
   const [role, setRole] = useState('central'); // sales | country | central
   const [lang, setLang] = useState('es'); // es | en
-  const [currency, setCurrency] = useState('USD'); // USD | CNY | MXN
+  const [currency, setCurrency] = useState('USD'); // USD | CNY | MXN | JPY
   const [weightUnit, setWeightUnit] = useState('kg'); // kg | lb
 
-  const [countryTab, setCountryTab] = useState('team');
+  const [salesTab, setSalesTab] = useState('home');
+  const [countryTab, setCountryTab] = useState('summary');
   const [centralTab, setCentralTab] = useState('summary');
 
   const [clients, setClients] = useState(GLOBAL_CLIENTS);
@@ -43,8 +44,7 @@ export default function App() {
 
   const switchRole = (nextRole) => {
     setRole(nextRole);
-    if (nextRole === 'country' && currency === 'MXN') setCurrency('USD');
-    if (nextRole === 'central' && currency === 'CNY') setCurrency('USD');
+    setDrawerClientId(null);
   };
 
   const handleResolveAlert = (alertId) => {
@@ -65,7 +65,10 @@ export default function App() {
         l.id === leadId
           ? {
               ...l,
-              notes: [{ id: `ln-${Date.now()}`, text, date: isEs ? 'Hoy' : 'Today' }, ...l.notes],
+              notes: [
+                { id: `ln-${Date.now()}`, text, date: isEs ? 'Hoy' : 'Today' },
+                ...l.notes,
+              ],
             }
           : l
       )
@@ -74,22 +77,24 @@ export default function App() {
 
   const handleConvertLead = (lead) => {
     handleUpdateLeadStatus(lead.id, 'converted');
-    const exists = clients.some((c) => c.name.toLowerCase() === lead.company.toLowerCase());
+    const exists = clients.some(
+      (c) => c.name.toLowerCase() === lead.company.toLowerCase()
+    );
     if (!exists) {
       const newClient = {
         id: `conv-${Date.now()}`,
-        code: lead.company[0].toUpperCase(),
+        code: lead.company.slice(0, 2).toUpperCase(),
         color: 'bg-emerald-600',
         name: lead.company,
         country: 'China',
         flag: '🌐',
         office: 'China',
         officeId: 'chn',
-        seller: 'Andrea Rivas',
+        seller: 'Junhao Tan',
         channel: lead.channel,
         segment: 'Cliente Nuevo',
         relation: 'Spot',
-        deliveryMode: 'Venta directa',
+        deliveryMode: 'Venta directa (FCL)',
         contactName: lead.name,
         contactRole: 'Comprador',
         phone: lead.phone,
@@ -100,21 +105,28 @@ export default function App() {
         lastContactLabel: isEs ? 'Hoy' : 'Today',
         status: 'active',
         risk: 'low',
-        volumeTons: 1,
-        reason: isEs ? 'Recién convertido desde Lead' : 'Converted from Lead',
+        volumeTons: 12,
+        reason: isEs ? 'Convertido desde Lead' : 'Converted from Lead',
         sapCode: 'SAP-PEND',
         frequencyDays: 30,
-        avgVolumeTons: 1,
+        avgVolumeTons: 12,
         activeSkus: 1,
-        possibleSkus: 4,
-        goalPriceAvg: 3.9,
-        realPriceAvg: 3.9,
+        possibleSkus: 5,
+        goalPriceAvg: 3.95,
+        realPriceAvg: 3.95,
         creditTerm: 'Prepago',
         creditStatus: 'Al día',
-        creditLimitUsd: 100000,
+        creditLimitUsd: 250000,
         incoterm: 'CIF',
         orders: [],
-        skuPrices: [{ sku: lead.products.split(',')[0] || 'Pechuga IQF 2kg', goal: 3.9, real: 3.9, share: 100 }],
+        skuPrices: [
+          {
+            sku: lead.products.split(',')[0] || 'Pechuga Pollo IQF',
+            goal: 3.95,
+            real: 3.95,
+            share: 100,
+          },
+        ],
         notes: lead.notes.map((n) => ({ ...n, tag: 'Contacto' })),
       };
       setClients((prev) => [newClient, ...prev]);
@@ -125,7 +137,12 @@ export default function App() {
     setClients((prev) =>
       prev.map((c) =>
         c.id === clientId
-          ? { ...c, notes: [note, ...(c.notes || [])], lastContactDays: 0, lastContactLabel: isEs ? 'Hoy' : 'Today' }
+          ? {
+              ...c,
+              notes: [note, ...(c.notes || [])],
+              lastContactDays: 0,
+              lastContactLabel: isEs ? 'Hoy' : 'Today',
+            }
           : c
       )
     );
@@ -138,11 +155,12 @@ export default function App() {
   const createRule = (setter) => (rule) =>
     setter((prev) => [rule, ...prev]);
 
-  const centralNav = [
-    { id: 'summary', label: isEs ? 'Resumen' : 'Summary', icon: LayoutDashboard },
-    { id: 'offices', label: isEs ? 'Oficinas' : 'Offices', icon: Building2 },
+  const salesNav = [
+    { id: 'home', label: 'Home', icon: BarChart3 },
+    { id: 'alerts', label: isEs ? 'Alertas' : 'Alerts', icon: Bell, badge: alerts.length },
+    { id: 'leads', label: isEs ? 'Prospectos' : 'Leads', icon: UserPlus },
     { id: 'clients', label: isEs ? 'Clientes' : 'Clients', icon: Users },
-    { id: 'alerts', label: isEs ? 'Alertas' : 'Alerts', icon: Bell, badge: 33 },
+    { id: 'inventory', label: isEs ? 'Inventario' : 'Stock', icon: Box },
   ];
 
   const countryNav = [
@@ -153,171 +171,149 @@ export default function App() {
     { id: 'alerts', label: isEs ? 'Alertas' : 'Alerts', icon: Bell, badge: 9 },
   ];
 
+  const centralNav = [
+    { id: 'summary', label: isEs ? 'Resumen' : 'Summary', icon: LayoutDashboard },
+    { id: 'offices', label: isEs ? 'Oficinas' : 'Offices', icon: Building2 },
+    { id: 'clients', label: isEs ? 'Clientes' : 'Clients', icon: Users },
+    { id: 'alerts', label: isEs ? 'Alertas' : 'Alerts', icon: Bell, badge: 29 },
+  ];
+
+  const activeNav =
+    role === 'sales' ? salesNav : role === 'country' ? countryNav : centralNav;
+  const activeTab =
+    role === 'sales' ? salesTab : role === 'country' ? countryTab : centralTab;
+  const setActiveTab =
+    role === 'sales' ? setSalesTab : role === 'country' ? setCountryTab : setCentralTab;
+
+  const avatarCode = role === 'sales' ? 'JT' : role === 'country' ? 'SV' : 'SC';
+
   return (
     <div className="min-h-screen bg-[#F3F5F8] flex flex-col">
-      {/* Unified Prototype Top Switcher Bar (Always Accessible) */}
-      <div className="bg-slate-900 text-white px-4 py-2 text-xs">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-slate-300">
-            <span className="inline-block w-2 h-2 rounded-full bg-emerald-400" />
-            <span className="font-semibold text-white">Prototipo interactivo</span>
-            <span className="hidden sm:inline">· Agrosuper Internacional Sales Hub</span>
+      {/* Unified Real Enterprise Header (100% Responsive) */}
+      <header className="bg-white border-b border-slate-200/90 sticky top-0 z-30 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+          {/* Brand */}
+          <div className="flex items-center gap-2.5 shrink-0">
+            <BrandBadge size="md" label="AS" />
+            <div className="leading-tight hidden sm:block">
+              <p className="font-bold text-slate-900 text-sm tracking-tight">
+                Sales Hub
+              </p>
+              <p className="text-[11px] text-slate-500">
+                {isEs ? 'Agrosuper Internacional' : 'Agrosuper International'}
+              </p>
+            </div>
           </div>
-          <div className="flex items-center gap-1.5">
-            {[
-              { id: 'sales', label: isEs ? 'Vendedor (Mobile)' : 'Sales (Mobile)', icon: Smartphone },
-              { id: 'country', label: 'Country Manager', icon: Globe },
-              { id: 'central', label: isEs ? 'Oficina Central' : 'Head Office', icon: Building2 },
-            ].map((item) => {
+
+          {/* Primary Navigation (Desktop) */}
+          <nav className="hidden md:flex items-center gap-1">
+            {activeNav.map((item) => {
               const Icon = item.icon;
-              const active = role === item.id;
+              const active = activeTab === item.id;
               return (
                 <button
                   key={item.id}
-                  onClick={() => switchRole(item.id)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-semibold transition-colors ${
+                  onClick={() => setActiveTab(item.id)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition-colors ${
                     active
-                      ? 'bg-agro-600 text-white shadow-sm'
-                      : 'text-slate-300 hover:text-white hover:bg-slate-800'
+                      ? 'text-agro-700 bg-agro-50'
+                      : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50'
                   }`}
                 >
-                  <Icon className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">{item.label}</span>
-                  <span className="sm:hidden">{item.id === 'sales' ? 'Sales' : item.id === 'country' ? 'CM' : 'HQ'}</span>
+                  <Icon className="w-4 h-4" />
+                  {item.label}
+                  {item.badge !== undefined && item.badge > 0 && (
+                    <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-red-500 text-white text-[10px] font-bold leading-none tabular-nums">
+                      {item.badge}
+                    </span>
+                  )}
                 </button>
               );
             })}
+          </nav>
+
+          {/* Right Controls: Role Selector, Lang, Currency, Avatar */}
+          <div className="flex items-center gap-2 shrink-0">
+            <select
+              aria-label="Rol"
+              value={role}
+              onChange={(e) => switchRole(e.target.value)}
+              className="rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-agro-500/30 cursor-pointer"
+            >
+              <option value="central">{isEs ? 'Oficina Central' : 'Head Office'}</option>
+              <option value="country">Country Manager</option>
+              <option value="sales">{isEs ? 'Ejecutivo Comercial' : 'Sales Manager'}</option>
+            </select>
+
+            <div className="hidden sm:flex items-center bg-slate-100 rounded-full p-0.5 text-[11px] font-bold">
+              <button
+                onClick={() => setLang('es')}
+                className={`px-2 py-0.5 rounded-full ${
+                  lang === 'es' ? 'bg-agro-700 text-white' : 'text-slate-500'
+                }`}
+              >
+                ES
+              </button>
+              <button
+                onClick={() => setLang('en')}
+                className={`px-2 py-0.5 rounded-full ${
+                  lang === 'en' ? 'bg-agro-700 text-white' : 'text-slate-500'
+                }`}
+              >
+                EN
+              </button>
+            </div>
+
+            <select
+              aria-label="Moneda"
+              value={currency}
+              onChange={(e) => setCurrency(e.target.value)}
+              className="hidden lg:block rounded-xl border border-slate-200 bg-slate-50 px-2 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none cursor-pointer"
+            >
+              <option value="USD">USD</option>
+              <option value="CNY">CNY ¥</option>
+              <option value="JPY">JPY ¥</option>
+              <option value="MXN">MXN $</option>
+            </select>
+
+            <div className="w-8 h-8 rounded-full bg-slate-900 text-white text-xs font-bold flex items-center justify-center shrink-0">
+              {avatarCode}
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* Desktop Dashboard Header for Country Manager & Oficina Central */}
-      {role !== 'sales' && (
-        <header className="bg-white border-b border-slate-200/90 sticky top-0 z-30">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
-            {/* Left Brand */}
-            <div className="flex items-center gap-2.5 shrink-0">
-              <BrandBadge size="md" label="AS" />
-              <span className="font-bold text-slate-900 text-sm sm:text-base tracking-tight">
-                {role === 'central' ? 'Agrosuper Dashboard' : 'Country Manager'}
-              </span>
-            </div>
-
-            {/* Center Tabs */}
-            <nav className="hidden md:flex items-center gap-1">
-              {(role === 'central' ? centralNav : countryNav).map((item) => {
-                const Icon = item.icon;
-                const active = role === 'central' ? centralTab === item.id : countryTab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    onClick={() =>
-                      role === 'central' ? setCentralTab(item.id) : setCountryTab(item.id)
-                    }
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-semibold transition-colors ${
-                      active
-                        ? 'text-agro-700 bg-agro-50'
-                        : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50'
-                    }`}
-                  >
-                    <Icon className="w-4 h-4" />
-                    {item.label}
-                    {item.badge !== undefined && (
-                      <span className="ml-0.5 px-1.5 py-0.5 rounded-full bg-red-500 text-white text-[10px] font-bold leading-none tabular-nums">
-                        {item.badge}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-            </nav>
-
-            {/* Right Controls */}
-            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-              {/* Language Switch */}
-              <div className="flex items-center bg-slate-100 rounded-full p-0.5 text-[11px] font-bold">
-                <button
-                  onClick={() => setLang('es')}
-                  className={`px-2 py-0.5 rounded-full ${
-                    lang === 'es' ? 'bg-agro-700 text-white' : 'text-slate-500'
-                  }`}
-                >
-                  ES
-                </button>
-                <button
-                  onClick={() => setLang('en')}
-                  className={`px-2 py-0.5 rounded-full ${
-                    lang === 'en' ? 'bg-agro-700 text-white' : 'text-slate-500'
-                  }`}
-                >
-                  EN
-                </button>
-              </div>
-
-              {/* Currency Switch */}
-              <div className="hidden sm:flex items-center bg-slate-100 rounded-full p-0.5 text-[11px] font-bold">
-                {(role === 'country' ? ['USD', 'CNY'] : ['USD', 'MXN']).map((cur) => (
-                  <button
-                    key={cur}
-                    onClick={() => setCurrency(cur)}
-                    className={`px-2 py-0.5 rounded-full ${
-                      currency === cur ? 'bg-agro-700 text-white' : 'text-slate-500'
-                    }`}
-                  >
-                    {cur === 'CNY' ? 'CNY ¥' : cur}
-                  </button>
-                ))}
-              </div>
-
-              <button
-                onClick={() =>
-                  role === 'central' ? setCentralTab('alerts') : setCountryTab('alerts')
-                }
-                className="p-2 rounded-full text-slate-500 hover:bg-slate-100 relative"
-                aria-label="Alertas"
-              >
-                <Bell className="w-4 h-4" />
-              </button>
-
-              <div className="w-8 h-8 rounded-full bg-slate-900 text-white text-xs font-bold flex items-center justify-center">
-                {role === 'central' ? 'SC' : 'CH'}
-              </div>
-            </div>
-          </div>
-
-          {/* Mobile secondary tab strip for desktop roles */}
-          <div className="md:hidden border-t border-slate-100 px-3 py-1.5 flex gap-1 overflow-x-auto">
-            {(role === 'central' ? centralNav : countryNav).map((item) => {
-              const active = role === 'central' ? centralTab === item.id : countryTab === item.id;
+        {/* Secondary Responsive Tab Strip for Country/Central on Mobile */}
+        {role !== 'sales' && (
+          <div className="md:hidden border-t border-slate-100 px-3 py-1.5 flex gap-1 overflow-x-auto bg-white">
+            {activeNav.map((item) => {
+              const active = activeTab === item.id;
               return (
                 <button
                   key={item.id}
-                  onClick={() =>
-                    role === 'central' ? setCentralTab(item.id) : setCountryTab(item.id)
-                  }
+                  onClick={() => setActiveTab(item.id)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap ${
                     active ? 'bg-agro-50 text-agro-700' : 'text-slate-500'
                   }`}
                 >
                   {item.label}
-                  {item.badge !== undefined ? ` (${item.badge})` : ''}
+                  {item.badge !== undefined && item.badge > 0 ? ` (${item.badge})` : ''}
                 </button>
               );
             })}
           </div>
-        </header>
-      )}
+        )}
+      </header>
 
-      {/* Active Role View */}
-      <div className="flex-1">
+      {/* Main Content */}
+      <main className="flex-1">
         {role === 'sales' && (
           <SalesManagerApp
+            tab={salesTab}
+            setTab={setSalesTab}
             lang={lang}
-            setLang={setLang}
             currency={currency}
             weightUnit={weightUnit}
             setWeightUnit={setWeightUnit}
-            onSwitchRole={switchRole}
             clients={clients}
             leads={leads}
             alerts={alerts}
@@ -362,9 +358,9 @@ export default function App() {
             onCreateRule={createRule(setGlobalRules)}
           />
         )}
-      </div>
+      </main>
 
-      {/* Shared Client 360° Slide-over Drawer for Desktop Views */}
+      {/* Shared Client 360° Slide-over Drawer */}
       <Client360Drawer
         client={drawerClient}
         onClose={() => setDrawerClientId(null)}

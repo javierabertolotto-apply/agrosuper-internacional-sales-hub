@@ -321,8 +321,8 @@ export function Client360Content({
             <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-800">
               <strong>{isEs ? 'Oportunidad sugerida:' : 'Suggested opportunity:'}</strong>{' '}
               {isEs
-                ? 'Clientes similares del canal compran Tenders 500g y Costilla BBQ. Agregar 1 SKU podría elevar el ticket mensual ~14%.'
-                : 'Peer accounts in this channel also purchase Tenders 500g and BBQ Ribs. Adding 1 SKU could lift monthly volume ~14%.'}
+                ? 'Clientes similares del canal suman Salmón Porciones IQF y Pavo Deli 5kg. Agregar 1 SKU podría elevar el ticket mensual ~14%.'
+                : 'Peer accounts in this channel also buy Salmon Portions IQF and Deli Turkey 5kg. Adding 1 SKU could lift monthly volume ~14%.'}
             </div>
           </div>
         </div>
@@ -361,11 +361,13 @@ export function Client360Content({
                 onChange={(e) => setNoteProduct(e.target.value)}
                 className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-agro-500/30 focus:border-agro-500"
               >
-                <option>Pechuga IQF 2kg</option>
-                <option>Muslo deshuesado</option>
-                <option>Alas enteras 10kg</option>
-                <option>Tenders 500g</option>
-                <option>Costilla BBQ</option>
+                <option>Panceta Cerdo Sin Cuero</option>
+                <option>Costillar St. Louis Cerdo</option>
+                <option>Pechuga Pollo Deshuesada IQF</option>
+                <option>Alas Mid-Joint Pollo 10kg</option>
+                <option>Salmón Trim D Fresco 10lb</option>
+                <option>Bondiola Cerdo Sin Hueso</option>
+                <option>Pechuga Pavo Deli 5kg</option>
               </select>
             </div>
             <div>

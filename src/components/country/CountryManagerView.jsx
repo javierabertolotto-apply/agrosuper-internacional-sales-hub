@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  Users,
   Box,
   Bell,
   BarChart3,
@@ -41,10 +40,10 @@ export function CountryManagerView({
   const isEs = lang === 'es';
   const [smFilter, setSmFilter] = useState('all');
   const [riskFilter, setRiskFilter] = useState('all');
-  const [selectedWhId, setSelectedWhId] = useState('shanghai');
+  const [selectedWhId, setSelectedWhId] = useState('ningbo');
   const [lotFilter, setLotFilter] = useState('all');
 
-  const chinaClients = clients.filter((c) => c.officeId === 'chn' && c.id !== 'pacific-hk');
+  const chinaClients = clients.filter((c) => c.officeId === 'chn');
 
   const filteredClients = chinaClients.filter((c) => {
     const matchSm = smFilter === 'all' || c.seller === smFilter;
@@ -66,6 +65,13 @@ export function CountryManagerView({
   const totalUnassignedKg = CHINA_WAREHOUSES.reduce((acc, w) => acc + w.unassignedKg, 0);
   const criticalLots = CHINA_WAREHOUSES.flatMap((w) => w.lots).filter((l) => l.days > 30).length;
 
+  const totalRealM = CHINA_TEAM.reduce((s, x) => s + x.realM, 0);
+  const totalPlanM = CHINA_TEAM.reduce((s, x) => s + x.planM, 0);
+  const officeAtt = Math.round((totalRealM / totalPlanM) * 100);
+  const totalAttended = CHINA_TEAM.reduce((s, x) => s + x.attended, 0);
+  const totalAssigned = CHINA_TEAM.reduce((s, x) => s + x.totalClients, 0);
+  const coveragePct = Math.round((totalAttended / totalAssigned) * 100);
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
       {/* ==================== RESUMEN ==================== */}
@@ -74,29 +80,31 @@ export function CountryManagerView({
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
             <div>
               <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-                🇨🇳 {isEs ? 'Oficina China — Resumen operativo' : 'China Office — Daily Summary'}
+                🇨🇳 {isEs ? 'Oficina China — Resumen ejecutivo' : 'China Office — Executive Summary'}
               </h1>
               <p className="text-sm text-slate-500 mt-0.5">
                 {isEs
-                  ? '4 vendedores activos · 71 clientes en cartera · Mayo 2025'
-                  : '4 active reps · 71 assigned clients · May 2025'}
+                  ? 'Country Manager: Sebastián Valdivieso · Ningbo, Tianjin & Qingdao · Dic 2026'
+                  : 'Country Manager: Sebastián Valdivieso · Ningbo, Tianjin & Qingdao · Dec 2026'}
               </p>
             </div>
-            <StatusBadge variant="warning">{isEs ? '72% del plan mensual' : '72% of monthly plan'}</StatusBadge>
+            <StatusBadge variant="warning">
+              {officeAtt}% {isEs ? 'del plan mensual' : 'of monthly plan'}
+            </StatusBadge>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <KpiCard
               label={isEs ? 'Cumplimiento oficina' : 'Office attainment'}
-              value="72%"
-              sub={`${formatMoney(6920000, currency, true)} / ${formatMoney(9600000, currency, true)}`}
+              value={`${officeAtt}%`}
+              sub={`${formatMoney(totalRealM * 1_000_000, currency, true)} / ${formatMoney(totalPlanM * 1_000_000, currency, true)}`}
               valueClass="text-amber-600"
               icon={<BarChart3 className="w-4 h-4" />}
             />
             <KpiCard
               label={isEs ? 'Cobertura de cartera' : 'Wallet coverage'}
-              value="68%"
-              sub={isEs ? '48 de 71 clientes con venta' : '48 of 71 active clients'}
+              value={`${coveragePct}%`}
+              sub={`${totalAttended} / ${totalAssigned} ${isEs ? 'clientes con venta' : 'active clients'}`}
               valueClass="text-agro-700"
               icon={<UserCheck className="w-4 h-4" />}
             />
@@ -116,12 +124,11 @@ export function CountryManagerView({
             />
           </div>
 
-          {/* Quick jump cards */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
             <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-card space-y-4">
               <div className="flex items-center justify-between">
                 <h2 className="font-bold text-slate-900 text-sm">
-                  {isEs ? 'Estado rápido del equipo' : 'Quick team status'}
+                  {isEs ? 'Avance del equipo comercial' : 'Sales team progress'}
                 </h2>
                 <button
                   onClick={() => setTab('team')}
@@ -143,7 +150,7 @@ export function CountryManagerView({
                         <span className="font-bold text-slate-900 w-9 text-right">{sm.attainment}%</span>
                       </div>
                     </div>
-                    <ProgressBar value={sm.attainment} color="bg-amber-500" />
+                    <ProgressBar value={sm.attainment} color={sm.attainment >= 75 ? 'bg-amber-500' : 'bg-red-500'} />
                   </div>
                 ))}
               </div>
@@ -174,8 +181,8 @@ export function CountryManagerView({
                         {c.seller} · {c.reason}
                       </p>
                     </div>
-                    <StatusBadge variant={c.risk === 'high' ? 'danger' : 'warning'}>
-                      {c.risk === 'high' ? (isEs ? 'Alto' : 'High') : (isEs ? 'Medio' : 'Medium')}
+                    <StatusBadge variant={c.risk === 'high' ? 'danger' : c.risk === 'medium' ? 'warning' : 'success'}>
+                      {c.risk === 'high' ? (isEs ? 'Alto' : 'High') : c.risk === 'medium' ? (isEs ? 'Medio' : 'Medium') : (isEs ? 'Bajo' : 'Low')}
                     </StatusBadge>
                   </button>
                 ))}
@@ -190,10 +197,12 @@ export function CountryManagerView({
         <div className="space-y-6">
           <div>
             <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-              {isEs ? 'Mi equipo de ventas' : 'My sales team'}
+              {isEs ? 'Mi equipo de ventas · China' : 'My sales team · China'}
             </h1>
             <p className="text-sm text-slate-500 mt-0.5">
-              {isEs ? 'Rendimiento y cobertura por Sales Manager' : 'Attainment and wallet coverage per Sales Manager'}
+              {isEs
+                ? 'Rendimiento, POs ingresadas y cobertura de cartera — Diciembre 2026'
+                : 'Attainment, booked POs and wallet coverage — December 2026'}
             </p>
           </div>
 
@@ -212,18 +221,15 @@ export function CountryManagerView({
                     </div>
                     <div className="min-w-0">
                       <p className="font-bold text-slate-900 text-sm truncate">{sm.name}</p>
-                      <p className="text-[11px] text-slate-500">{sm.role}</p>
+                      <p className="text-[11px] text-slate-500 truncate">{sm.role}</p>
                     </div>
                   </div>
                   <StatusBadge variant="warning" className="tabular-nums">{sm.attainment}%</StatusBadge>
                 </div>
 
                 <div>
-                  <div className="flex justify-between text-[11px] text-slate-500 mb-1">
-                    <span>{isEs ? 'Avance plan' : 'Plan progress'}</span>
-                  </div>
-                  <ProgressBar value={sm.attainment} color="bg-amber-500" />
-                  <p className="text-[11px] text-slate-500 mt-1 tabular-nums">
+                  <ProgressBar value={sm.attainment} color={sm.attainment >= 75 ? 'bg-amber-500' : 'bg-red-500'} />
+                  <p className="text-[11px] text-slate-500 mt-1.5 tabular-nums">
                     {formatMoney(sm.realM * 1_000_000, currency, true)} / {formatMoney(sm.planM * 1_000_000, currency, true)}
                   </p>
                 </div>
@@ -236,7 +242,7 @@ export function CountryManagerView({
                     </p>
                   </div>
                   <div>
-                    <p className="text-[10px] text-slate-400">{isEs ? 'Sin contacto' : 'No touch'}</p>
+                    <p className="text-[10px] text-slate-400">{isEs ? 'Sin ct.' : 'No touch'}</p>
                     <p className="text-sm font-bold text-amber-600 tabular-nums">{sm.noContact}</p>
                   </div>
                   <div>
@@ -253,11 +259,10 @@ export function CountryManagerView({
             ))}
           </div>
 
-          {/* Comparative Table */}
           <div className="bg-white border border-slate-200/80 rounded-2xl shadow-card overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-100">
               <h2 className="font-bold text-slate-900 text-sm">
-                {isEs ? 'Comparativo de equipo — Mayo 2025' : 'Team comparison — May 2025'}
+                {isEs ? 'Comparativo de equipo — Diciembre 2026' : 'Team comparison — December 2026'}
               </h2>
             </div>
             <div className="overflow-x-auto">
@@ -267,7 +272,7 @@ export function CountryManagerView({
                     <th className="text-left px-5 py-3">Sales Manager</th>
                     <th className="text-left px-4 py-3">{isEs ? 'Plan cumplido' : 'Attainment'}</th>
                     <th className="text-left px-4 py-3">{isEs ? 'Real / Plan' : 'Actual / Plan'}</th>
-                    <th className="text-center px-4 py-3">{isEs ? 'Clientes atendidos' : 'Attended'}</th>
+                    <th className="text-center px-4 py-3">{isEs ? 'Atendidos' : 'Attended'}</th>
                     <th className="text-center px-4 py-3">{isEs ? 'Sin contacto' : 'No contact'}</th>
                     <th className="text-center px-4 py-3">{isEs ? 'Alertas' : 'Alerts'}</th>
                     <th className="text-left px-4 py-3">{isEs ? 'Tendencia' : 'Trend'}</th>
@@ -282,12 +287,15 @@ export function CountryManagerView({
                           <span className={`w-7 h-7 rounded-full ${sm.color} text-white text-[10px] font-bold flex items-center justify-center`}>
                             {sm.initials}
                           </span>
-                          <span className="font-semibold text-slate-900">{sm.name}</span>
+                          <div>
+                            <p className="font-semibold text-slate-900">{sm.name}</p>
+                            <p className="text-[11px] text-slate-400">{sm.role}</p>
+                          </div>
                         </div>
                       </td>
                       <td className="px-4 py-3.5 w-40">
                         <div className="flex items-center gap-2">
-                          <ProgressBar value={sm.attainment} color="bg-amber-500" />
+                          <ProgressBar value={sm.attainment} color={sm.attainment >= 75 ? 'bg-amber-500' : 'bg-red-500'} />
                           <span className="text-xs font-bold tabular-nums text-amber-700 w-9">{sm.attainment}%</span>
                         </div>
                       </td>
@@ -325,10 +333,10 @@ export function CountryManagerView({
         <div className="space-y-5">
           <div>
             <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-              {isEs ? 'Clientes en riesgo' : 'Clients at risk'}
+              {isEs ? 'Clientes en riesgo · China' : 'Clients at risk · China'}
             </h1>
             <p className="text-sm text-slate-500 mt-0.5">
-              {isEs ? 'Monitoreo de inactividad y caída de volumen' : 'Monitoring inactivity and volume drops'}
+              {isEs ? 'Monitoreo de inactividad, mora y caída de volumen' : 'Monitoring inactivity, credit arrears and volume drops'}
             </p>
           </div>
 
@@ -356,11 +364,10 @@ export function CountryManagerView({
             />
           </div>
 
-          {/* Filter pills */}
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-1.5 flex-wrap">
               <span className="text-xs font-semibold text-slate-500 mr-1">SM:</span>
-              {['all', 'Wei Zhang', 'Li Mei', 'Chen Fang', 'Xiao Lin'].map((sm) => (
+              {['all', 'Junhao Tan', 'Meiling Liu', 'Bowen Zhou', 'Xinyi Yang'].map((sm) => (
                 <button
                   key={sm}
                   onClick={() => setSmFilter(sm)}
@@ -414,7 +421,7 @@ export function CountryManagerView({
                   <tr>
                     <th className="text-left px-5 py-3">{isEs ? 'Cliente' : 'Client'}</th>
                     <th className="text-left px-4 py-3">Sales Manager</th>
-                    <th className="text-center px-4 py-3">{isEs ? 'Último contacto' : 'Last touch'}</th>
+                    <th className="text-center px-4 py-3">{isEs ? 'Últ. contacto' : 'Last touch'}</th>
                     <th className="text-right px-4 py-3">{isEs ? 'Volumen' : 'Volume'}</th>
                     <th className="text-left px-4 py-3">{isEs ? 'Tendencia' : 'Trend'}</th>
                     <th className="text-left px-4 py-3">{isEs ? 'Motivo' : 'Reason'}</th>
@@ -434,7 +441,10 @@ export function CountryManagerView({
                           <span className={`w-7 h-7 rounded-full ${c.color} text-white text-[11px] font-bold flex items-center justify-center shrink-0`}>
                             {c.code}
                           </span>
-                          <span className="font-semibold text-slate-900">{c.name}</span>
+                          <div>
+                            <p className="font-semibold text-slate-900">{c.name}</p>
+                            <p className="text-[11px] text-slate-400">{c.city} · {c.incoterm}</p>
+                          </div>
                         </div>
                       </td>
                       <td className="px-4 py-3 text-xs text-slate-600">{c.seller}</td>
@@ -442,7 +452,7 @@ export function CountryManagerView({
                         {c.lastContactDays}d
                       </td>
                       <td className="px-4 py-3 text-right text-xs font-semibold tabular-nums text-slate-700">
-                        {c.volumeTons} t
+                        {c.volumeTons} MT
                       </td>
                       <td className="px-4 py-3">
                         <TrendIndicator trend={c.trend} lang={lang} />
@@ -479,12 +489,12 @@ export function CountryManagerView({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-                {isEs ? 'Stock de la oficina' : 'Office inventory'}
+                {isEs ? 'Stock de la oficina · China' : 'Office inventory · China'}
               </h1>
               <p className="text-sm text-slate-500 mt-0.5">
                 {isEs
-                  ? 'Volumen en frigoríficos por ubicación y estado de asignación'
-                  : 'Cold storage volume by location and assignment status'}
+                  ? 'Frigoríficos en Ningbo, Tianjin y Qingdao por antigüedad de lote'
+                  : 'Cold storage hubs in Ningbo, Tianjin & Qingdao by lot aging'}
               </p>
             </div>
             <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
@@ -527,11 +537,10 @@ export function CountryManagerView({
             <KpiCard
               label={isEs ? 'Frigoríficos activos' : 'Active warehouses'}
               value={CHINA_WAREHOUSES.length}
-              sub={isEs ? 'ubicaciones en China' : 'locations in China'}
+              sub="Ningbo · Tianjin · Qingdao"
             />
           </div>
 
-          {/* Warehouse Distribution */}
           <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-card space-y-4">
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
               {isEs ? 'Distribución de stock por frigorífico' : 'Stock distribution by warehouse'}
@@ -564,7 +573,6 @@ export function CountryManagerView({
             </div>
           </div>
 
-          {/* Warehouse Selector + Lot Table */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             <div className="lg:col-span-3 space-y-2.5">
               {CHINA_WAREHOUSES.map((wh) => {
@@ -627,7 +635,7 @@ export function CountryManagerView({
                       <th className="text-left px-4 py-3">SKU / Producto</th>
                       <th className="text-right px-4 py-3">{isEs ? 'Volumen' : 'Volume'}</th>
                       <th className="text-right px-4 py-3">{isEs ? 'Valor' : 'Value'}</th>
-                      <th className="text-center px-4 py-3">{isEs ? 'Días en frig.' : 'Age'}</th>
+                      <th className="text-center px-4 py-3">{isEs ? 'Días frío' : 'Age'}</th>
                       <th className="text-left px-4 py-3">{isEs ? 'Comprador' : 'Buyer'}</th>
                       <th className="text-right px-5 py-3">{isEs ? 'Estado' : 'Status'}</th>
                     </tr>
@@ -672,7 +680,7 @@ export function CountryManagerView({
           title={isEs ? 'Alertas de la oficina' : 'Office alert rules'}
           subtitle={
             isEs
-              ? 'Reglas de alerta configuradas para China'
+              ? 'Reglas de alerta configuradas para China (Ningbo / Tianjin / Qingdao)'
               : 'Alert rules configured for China office'
           }
           scopeLabel={isEs ? 'Oficina China' : 'China Office'}
@@ -680,7 +688,7 @@ export function CountryManagerView({
           onToggleRule={onToggleRule}
           onDeleteRule={onDeleteRule}
           onCreateRule={onCreateRule}
-          assignOptions={['Toda la oficina', 'Wei Zhang', 'Li Mei', 'Chen Fang', 'Xiao Lin']}
+          assignOptions={['Toda la oficina', 'Junhao Tan', 'Meiling Liu', 'Bowen Zhou', 'Xinyi Yang']}
           lang={lang}
         />
       )}
