@@ -8,6 +8,7 @@ import {
   UserCheck,
   UserPlus,
   BarChart3,
+  Briefcase,
 } from 'lucide-react';
 import {
   GLOBAL_CLIENTS,
@@ -19,16 +20,18 @@ import {
 import { BrandBadge } from './components/shared/UI';
 import { Client360Drawer } from './components/shared/Client360Panel';
 import { SalesManagerApp } from './components/sales/SalesManagerApp';
+import { SalesDirectorView } from './components/director/SalesDirectorView';
 import { CountryManagerView } from './components/country/CountryManagerView';
 import { OficinaCentralView } from './components/central/OficinaCentralView';
 
 export default function App() {
-  const [role, setRole] = useState('central'); // sales | country | central
+  const [role, setRole] = useState('director'); // central | country | director | sales
   const [lang, setLang] = useState('es'); // es | en
   const [currency, setCurrency] = useState('USD'); // USD | CNY | MXN | JPY
   const [weightUnit, setWeightUnit] = useState('kg'); // kg | lb
 
   const [salesTab, setSalesTab] = useState('home');
+  const [directorTab, setDirectorTab] = useState('overview');
   const [countryTab, setCountryTab] = useState('summary');
   const [centralTab, setCentralTab] = useState('summary');
 
@@ -163,6 +166,13 @@ export default function App() {
     { id: 'inventory', label: isEs ? 'Inventario' : 'Stock', icon: Box },
   ];
 
+  const directorNav = [
+    { id: 'overview', label: isEs ? 'Resumen Dual' : 'Dual Overview', icon: LayoutDashboard },
+    { id: 'team', label: isEs ? 'Subequipo & Cuotas' : 'Subteam & Quotas', icon: UserCheck, badge: 7 },
+    { id: 'accounts', label: isEs ? 'Cuentas Clave' : 'Key Accounts', icon: Briefcase },
+    { id: 'leads', label: isEs ? 'Pipeline Leads' : 'Leads Pipeline', icon: UserPlus },
+  ];
+
   const countryNav = [
     { id: 'summary', label: isEs ? 'Resumen' : 'Summary', icon: LayoutDashboard },
     { id: 'team', label: isEs ? 'Equipo' : 'Team', icon: UserCheck },
@@ -178,14 +188,31 @@ export default function App() {
     { id: 'alerts', label: isEs ? 'Alertas' : 'Alerts', icon: Bell, badge: 29 },
   ];
 
-  const activeNav =
-    role === 'sales' ? salesNav : role === 'country' ? countryNav : centralNav;
-  const activeTab =
-    role === 'sales' ? salesTab : role === 'country' ? countryTab : centralTab;
-  const setActiveTab =
-    role === 'sales' ? setSalesTab : role === 'country' ? setCountryTab : setCentralTab;
+  const navByRole = {
+    sales: salesNav,
+    director: directorNav,
+    country: countryNav,
+    central: centralNav,
+  };
+  const tabByRole = {
+    sales: salesTab,
+    director: directorTab,
+    country: countryTab,
+    central: centralTab,
+  };
+  const setTabByRole = {
+    sales: setSalesTab,
+    director: setDirectorTab,
+    country: setCountryTab,
+    central: setCentralTab,
+  };
 
-  const avatarCode = role === 'sales' ? 'JT' : role === 'country' ? 'SV' : 'SC';
+  const activeNav = navByRole[role];
+  const activeTab = tabByRole[role];
+  const setActiveTab = setTabByRole[role];
+
+  const avatarMap = { sales: 'JT', director: 'VI', country: 'SV', central: 'SC' };
+  const avatarCode = avatarMap[role];
 
   return (
     <div className="min-h-screen bg-[#F3F5F8] flex flex-col">
@@ -242,6 +269,7 @@ export default function App() {
             >
               <option value="central">{isEs ? 'Oficina Central' : 'Head Office'}</option>
               <option value="country">Country Manager</option>
+              <option value="director">Sales Director</option>
               <option value="sales">{isEs ? 'Ejecutivo Comercial' : 'Sales Manager'}</option>
             </select>
 
@@ -282,7 +310,7 @@ export default function App() {
           </div>
         </div>
 
-        {/* Secondary Responsive Tab Strip for Country/Central on Mobile */}
+        {/* Secondary Responsive Tab Strip on Mobile */}
         {role !== 'sales' && (
           <div className="md:hidden border-t border-slate-100 px-3 py-1.5 flex gap-1 overflow-x-auto bg-white">
             {activeNav.map((item) => {
@@ -323,6 +351,18 @@ export default function App() {
             onAddLeadNote={handleAddLeadNote}
             onConvertLead={handleConvertLead}
             onAddClientNote={handleAddClientNote}
+          />
+        )}
+
+        {role === 'director' && (
+          <SalesDirectorView
+            tab={directorTab}
+            setTab={setDirectorTab}
+            lang={lang}
+            currency={currency}
+            clients={clients}
+            leads={leads}
+            onSelectClient={(c) => setDrawerClientId(c.id)}
           />
         )}
 
